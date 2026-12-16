@@ -1,0 +1,88 @@
+name: Close issues merged into next
+
+on:
+  pull_request_target:
+    types:
+      - closed
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  close-linked-issues:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.base.ref == 'next'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment on and close linked issues
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pullRequestNumber = context.payload.pull_request.number;
+            const { repository } = await github.graphql(
+              `query ($owner: String!, $repo: String!, $pullRequestNumber: Int!) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequest(number: $pullRequestNumber) {
+                    closingIssuesReferences(first: 100) {
+                      nodes {
+                        number
+                        repository {
+                          nameWithOwner
+                        }
+                      }
+                    }
+                  }
+                }
+              }`,
+              { owner, repo, pullRequestNumber },
+            );
+
+            const repoName = `${owner}/${repo}`.toLowerCase();
+            const linkedIssues =
+              repository.pullRequest.closingIssuesReferences.nodes.filter(
+                (issue) => issue.repository.nameWithOwner.toLowerCase() === repoName,
+              );
+
+            if (linkedIssues.length === 0) {
+              core.info(
+                'No closing issue references found. Add a reference such as "Closes #123" to the pull request.',
+              );
+              return;
+            }
+
+            for (const issue of linkedIssues) {
+              const marker = `<!-- merged-to-next-pr-${pullRequestNumber} -->`;
+              const comments = await github.paginate(
+                github.rest.issues.listComments,
+                {
+                  owner,
+                  repo,
+                  issue_number: issue.number,
+                  per_page: 100,
+                },
+              );
+
+              if (!comments.some((comment) => comment.body?.includes(marker))) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: issue.number,
+                  body: [
+                    `Esta issue se cierra automáticamente porque la PR #${pullRequestNumber} se ha mezclado en \`next\`.`,
+                    'El cambio estará disponible en la siguiente versión (release).',
+                    '',
+                    marker,
+                  ].join('\n'),
+                });
+              }
+
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: issue.number,
+                state: 'closed',
+              });
+            }
