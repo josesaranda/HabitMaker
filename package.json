@@ -11,7 +11,9 @@
     "build:desktop": "nx build HabitMakerDesktop",
     "test": "nx run-many -t lint test build typecheck --parallel --maxParallel=3",
     "release": "semantic-release",
-    "postversion": "node sync-package-lock-version.cjs"
+    "postversion": "node sync-package-lock-version.cjs",
+    "sync:tauri-version": "node sync-tauri-version.cjs",
+    "check:tauri-version": "node sync-tauri-version.cjs --check"
   },
   "private": true,
   "devDependencies": {

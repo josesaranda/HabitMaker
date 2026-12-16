@@ -7,16 +7,22 @@
     ["@semantic-release/npm", { "npmPublish": false }],
     ["@semantic-release/github", { "failTitle": false }],
     [
-      "@semantic-release/git",
+      "@semantic-release/exec",
       {
-        "assets": ["CHANGELOG.md", "package.json", "package-lock.json"],
-        "message": "chore(release): ${nextRelease.version} [skip ci]"
+        "prepareCmd": "npm run sync:tauri-version",
+        "successCmd": "if [ \"$CI\" = \"true\" ]; then git push origin HEAD:main; else echo 'Not running in CI: skipping main mirror push'; fi"
       }
     ],
     [
-      "@semantic-release/exec",
+      "@semantic-release/git",
       {
-        "successCmd": "if [ \"$CI\" = \"true\" ]; then git push origin HEAD:main; else echo 'Not running in CI: skipping main mirror push'; fi"
+        "assets": [
+          "CHANGELOG.md",
+          "package.json",
+          "package-lock.json",
+          "apps/habit-maker-desktop/src-tauri/Cargo.toml"
+        ],
+        "message": "chore(release): ${nextRelease.version} [skip ci]"
       }
     ]
   ]

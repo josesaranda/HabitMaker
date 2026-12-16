@@ -1,6 +1,6 @@
 [package]
 name = "habit-maker-desktop"
-version = "1.14.0"
+version = "1.16.0"
 description = "HabitMaker desktop application"
 authors = ["HabitMaker"]
 edition = "2021"
