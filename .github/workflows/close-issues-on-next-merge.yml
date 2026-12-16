@@ -71,8 +71,8 @@ jobs:
                   repo,
                   issue_number: issue.number,
                   body: [
-                    `Esta issue se cierra automáticamente porque la PR #${pullRequestNumber} se ha mezclado en \`next\`.`,
-                    'El cambio estará disponible en la siguiente versión (release).',
+                    `This issue is being closed automatically because PR #${pullRequestNumber} was merged into \`next\`.`,
+                    'The change will be available in the next release.',
                     '',
                     marker,
                   ].join('\n'),
