@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { SwPush } from '@angular/service-worker';
 import {
   HabitMakerUIBadge,
@@ -50,6 +50,7 @@ import {
 export class SettingsUser implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
   private readonly swPush = inject(SwPush, { optional: true });
   private readonly habitService = inject(HabitService, { optional: true });
   private readonly appUpdateService = inject(AppUpdateService);
@@ -169,6 +170,22 @@ export class SettingsUser implements OnInit {
     if (!reachable) {
       this.serverStatus.set('unreachable');
       return;
+    }
+
+    const currentApiUrl = normalizeDesktopApiUrl(getDesktopApiUrl() ?? '');
+    const isServerChanging = currentApiUrl !== apiUrl;
+    if (
+      isServerChanging &&
+      !window.confirm(
+        this.transloco.translate('settings.serverChangeConfirmation'),
+      )
+    ) {
+      this.serverStatus.set('idle');
+      return;
+    }
+
+    if (isServerChanging) {
+      this.authService.clearLocalSession();
     }
 
     saveDesktopApiUrl(apiUrl);

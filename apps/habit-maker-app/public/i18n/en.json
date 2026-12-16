@@ -243,6 +243,7 @@
     "serverHint": "For example, http://localhost:8080/api or https://habits.example.com.",
     "serverInvalid": "Enter a valid http or https URL.",
     "serverUnreachable": "Couldn't reach the API. Check the URL and that the server is running.",
+    "serverChangeConfirmation": "Changing the server will log you out. You will need to log in again. Continue?",
     "serverSave": "Save and reload",
     "serverSaving": "Checking connection…",
     "sessionsTitle": "Open sessions",
