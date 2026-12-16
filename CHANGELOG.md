@@ -1,3 +1,15 @@
+## [1.16.1](https://github.com/josesaranda/HabitMaker/compare/v1.16.0...v1.16.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **api:** enable graceful shutdown hooks ([1029cd2](https://github.com/josesaranda/HabitMaker/commit/1029cd2d584d00301da0308d3fcb4dcaa882cd28))
+* **app:** route unknown URLs through auth guard ([0642bca](https://github.com/josesaranda/HabitMaker/commit/0642bcaedb9f9e77351e4af76e67985d136946df))
+* **desktop:** enable content security policy ([6400a80](https://github.com/josesaranda/HabitMaker/commit/6400a801a1ae80d6f4ade072744d81bca86a3007))
+* **security:** add HTTP security headers ([4959b42](https://github.com/josesaranda/HabitMaker/commit/4959b427deee704c0c247fb2023154361ef24828))
+* **security:** update Content-Security-Policy to include script hash ([c9c381b](https://github.com/josesaranda/HabitMaker/commit/c9c381ba8ef25a42bc2340029a73c0fa4a6c3ef2))
+* **ui:** respect reduced motion for confetti ([0a23eed](https://github.com/josesaranda/HabitMaker/commit/0a23eedec038b20e83144ef2fe8ce1cc4a2b90bb))
+
 # [1.16.0](https://github.com/josesaranda/HabitMaker/compare/v1.15.0...v1.16.0) (2026-11-25)
 
 
