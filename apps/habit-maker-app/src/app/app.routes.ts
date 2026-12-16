@@ -58,5 +58,5 @@ export const appRoutes: Route[] = [
     canActivate: [authGuard],
   },
   { path: '', pathMatch: 'full', redirectTo: 'login' },
-  { path: '**', redirectTo: 'login' },
+  { path: '**', redirectTo: 'today' },
 ];
