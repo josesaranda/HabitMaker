@@ -78,6 +78,37 @@ describe('App', () => {
     ).toBe(false);
   });
 
+  it('redirects unknown routes to login for anonymous users', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/not-a-real-route');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/login');
+    expect(fixture.nativeElement.querySelector('app-login')).not.toBeNull();
+  });
+
+  it('redirects unknown routes to Today for authenticated users', async () => {
+    const payload = btoa(
+      JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }),
+    );
+    localStorage.setItem('habitmaker.authToken', `header.${payload}.signature`);
+    TestBed.inject(AuthService).syncAuthenticatedState();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/not-a-real-route');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/today');
+    expect(fixture.nativeElement.querySelector('app-today')).not.toBeNull();
+  });
+
   it('navigates to the signup page', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
