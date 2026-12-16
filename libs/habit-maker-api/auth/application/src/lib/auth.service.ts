@@ -182,6 +182,25 @@ export class AuthService implements OnModuleInit {
     return { message: 'Password updated successfully' };
   }
 
+  async getResetPasswordRateLimitIdentity(
+    input: unknown,
+  ): Promise<string | undefined> {
+    if (!input || typeof input !== 'object') {
+      return undefined;
+    }
+
+    const token = (input as Record<string, unknown>)['token'];
+    if (typeof token !== 'string' || token.length === 0) {
+      return undefined;
+    }
+
+    const user = await this.users.findOneBy({
+      passwordResetTokenHash: this.hashResetToken(token),
+      passwordResetExpiresAt: MoreThan(String(Date.now())),
+    });
+    return user?.email ?? createHash('sha256').update(token).digest('hex');
+  }
+
   private parseCredentials(input: unknown): Credentials {
     if (!input || typeof input !== 'object') {
       throw new BadRequestException('A request body is required');

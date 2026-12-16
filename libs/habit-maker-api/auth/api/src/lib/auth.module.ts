@@ -10,6 +10,7 @@ import { SessionService } from '@habit-maker/api-auth-application';
 import { EmailService } from '@habit-maker/api-auth-infrastructure';
 import { SettingsModule } from '@habit-maker/api-settings-api';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { AuthRateLimitService } from './auth-rate-limit.service';
 
 @Module({
   imports: [
@@ -22,7 +23,13 @@ import { JwtAuthGuard } from './jwt-auth.guard';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, SessionService, EmailService, JwtAuthGuard],
-  exports: [JwtModule, SessionService, JwtAuthGuard],
+  providers: [
+    AuthService,
+    SessionService,
+    EmailService,
+    JwtAuthGuard,
+    AuthRateLimitService,
+  ],
+  exports: [JwtModule, SessionService, JwtAuthGuard, AuthRateLimitService],
 })
 export class AuthModule {}
