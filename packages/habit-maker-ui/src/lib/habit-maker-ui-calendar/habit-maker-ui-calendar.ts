@@ -114,7 +114,7 @@ export class HabitMakerUICalendar {
         completed: false,
         disabled: true,
         today: false,
-        ariaLabel: `Day ${date.getDate()} of previous month`,
+        ariaLabel: this.getNeighboringMonthAriaLabel(date, 'previous'),
       });
     }
 
@@ -149,7 +149,7 @@ export class HabitMakerUICalendar {
         completed: false,
         disabled: true,
         today: false,
-        ariaLabel: `Day ${date.getDate()} of next month`,
+        ariaLabel: this.getNeighboringMonthAriaLabel(date, 'next'),
       });
     }
 
@@ -247,13 +247,50 @@ export class HabitMakerUICalendar {
     completed: boolean,
     isFuture: boolean,
   ): string {
+    const formattedDate = this.formatDate(date);
+    const spanish = this.locale().startsWith('es');
+
     if (isFuture) {
-      return `Cannot complete ${date}`;
+      return spanish
+        ? `No se puede completar el ${formattedDate}`
+        : `Can't complete ${formattedDate}`;
+    }
+
+    if (spanish) {
+      return completed
+        ? `Desmarcar como completado el ${formattedDate}`
+        : `Marcar como completado el ${formattedDate}`;
     }
 
     return completed
-      ? `Unmark ${date} as complete`
-      : `Mark ${date} as complete`;
+      ? `Unmark ${formattedDate} as complete`
+      : `Mark ${formattedDate} as complete`;
+  }
+
+  private getNeighboringMonthAriaLabel(
+    date: Date,
+    direction: 'previous' | 'next',
+  ): string {
+    const formattedDate = new Intl.DateTimeFormat(this.locale(), {
+      dateStyle: 'full',
+    }).format(date);
+    const spanish = this.locale().startsWith('es');
+    if (spanish) {
+      return direction === 'previous'
+        ? `Día ${formattedDate}, mes anterior`
+        : `Día ${formattedDate}, mes siguiente`;
+    }
+    return direction === 'previous'
+      ? `${formattedDate}, previous month`
+      : `${formattedDate}, next month`;
+  }
+
+  private formatDate(date: string): string {
+    const parsedDate = new Date(`${date}T00:00:00`);
+    if (Number.isNaN(parsedDate.getTime())) return date;
+    return new Intl.DateTimeFormat(this.locale(), {
+      dateStyle: 'full',
+    }).format(parsedDate);
   }
 
   private toLocalDate(date: Date): string {

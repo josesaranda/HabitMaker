@@ -82,7 +82,7 @@ describe('HabitDetail', () => {
     expect(habitCard?.querySelector('a')).toBeNull();
     expect(
       habitCard?.querySelectorAll(
-        'button[aria-label="Show previous month"], button[aria-label="Show next month"]',
+        'button[aria-label="Mostrar el mes anterior"], button[aria-label="Mostrar el mes siguiente"]',
       ),
     ).toHaveLength(2);
     expect(habitCard?.classList.contains('max-w-3xl')).toBe(true);
@@ -543,7 +543,9 @@ describe('HabitDetail', () => {
     expect(getCompletionsForRange).toHaveBeenCalledTimes(1);
 
     compiled
-      .querySelector<HTMLButtonElement>('[aria-label="Show previous month"]')!
+      .querySelector<HTMLButtonElement>(
+        '[aria-label="Mostrar el mes anterior"]',
+      )!
       .click();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -623,7 +625,7 @@ describe('HabitDetail', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const dayButton = compiled.querySelector<HTMLButtonElement>(
-      `[aria-label="Mark ${today} as complete"]`,
+      `[aria-label="Marcar como completado el ${formatSpanishDate(today)}"]`,
     );
     expect(dayButton).not.toBeNull();
     vi.spyOn(dayButton!, 'getBoundingClientRect').mockReturnValue(
@@ -643,7 +645,7 @@ describe('HabitDetail', () => {
     expect(
       compiled
         .querySelector<HTMLButtonElement>(
-          `[aria-label="Unmark ${today} as complete"]`,
+          `[aria-label="Desmarcar como completado el ${formatSpanishDate(today)}"]`,
         )
         ?.getAttribute('aria-pressed'),
     ).toBe('true');
@@ -654,7 +656,7 @@ describe('HabitDetail', () => {
     previousDate.setDate(previousDate.getDate() - 1);
     const previousDateLabel = toLocalDate(previousDate);
     const previousDayButton = compiled.querySelector<HTMLButtonElement>(
-      `[aria-label="Mark ${previousDateLabel} as complete"]`,
+      `[aria-label="Marcar como completado el ${formatSpanishDate(previousDateLabel)}"]`,
     );
     expect(previousDayButton).not.toBeNull();
     vi.spyOn(previousDayButton!, 'getBoundingClientRect').mockReturnValue(
@@ -678,4 +680,10 @@ function toLocalDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function formatSpanishDate(date: string): string {
+  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'full' }).format(
+    new Date(`${date}T00:00:00`),
+  );
 }
