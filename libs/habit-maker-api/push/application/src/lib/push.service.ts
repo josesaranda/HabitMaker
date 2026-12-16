@@ -94,15 +94,41 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
         'This push subscription belongs to another user',
       );
     }
-    await this.subscriptions.save(
-      this.subscriptions.create({
-        ...(existing ? { id: existing.id } : { id: randomUUID() }),
+    await this.subscriptions
+      .createQueryBuilder()
+      .insert()
+      .into(PushSubscriptionEntity)
+      .values({
+        id: existing?.id ?? randomUUID(),
         endpoint: subscription.endpoint,
         p256dh: subscription.keys.p256dh,
         auth: subscription.keys.auth,
         language: subscription.language,
         user,
-      }),
+      })
+      .orIgnore()
+      .execute();
+
+    const savedSubscription = await this.subscriptions.findOne({
+      where: { endpoint: subscription.endpoint },
+      relations: { user: true },
+    });
+    if (!savedSubscription) {
+      throw new BadRequestException('Unable to save push subscription');
+    }
+    if (savedSubscription.user.id !== userId) {
+      throw new ForbiddenException(
+        'This push subscription belongs to another user',
+      );
+    }
+
+    await this.subscriptions.update(
+      { id: savedSubscription.id, user: { id: userId } },
+      {
+        p256dh: subscription.keys.p256dh,
+        auth: subscription.keys.auth,
+        language: subscription.language,
+      },
     );
   }
 

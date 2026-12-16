@@ -89,6 +89,22 @@ describe('HabitCompletionsService', () => {
     );
   });
 
+  it('handles concurrent writes for the same habit and date idempotently', async () => {
+    const date = dateFromToday(-2);
+    const results = await Promise.all([
+      service.setCompletion(habit.id, date, { completed: true }, user.id),
+      service.setCompletion(habit.id, date, { completed: true }, user.id),
+    ]);
+
+    expect(results).toHaveLength(2);
+    expect(results.every((result) => result.completed)).toBe(true);
+    expect(
+      await dataSource
+        .getRepository(HabitCompletionEntity)
+        .countBy({ habit: { id: habit.id }, date }),
+    ).toBe(1);
+  });
+
   it('lists completion records only after checking habit ownership', async () => {
     await service.setCompletion(
       habit.id,
