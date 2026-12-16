@@ -28,6 +28,10 @@ jobs:
               `query ($owner: String!, $repo: String!, $pullRequestNumber: Int!) {
                 repository(owner: $owner, name: $repo) {
                   pullRequest(number: $pullRequestNumber) {
+                    headRefName
+                    headRepository {
+                      nameWithOwner
+                    }
                     closingIssuesReferences(first: 100) {
                       nodes {
                         number
@@ -44,110 +48,54 @@ jobs:
 
             const repoName = `${owner}/${repo}`.toLowerCase();
             const pullRequest = repository.pullRequest;
-            const issueLinkStates = new Map();
-            const recordIssueLinks = (events) => {
-              for (const event of events) {
-                const issue = event.subject;
-                const issueRepo = issue?.repository?.nameWithOwner;
-
-                if (!issue || issueRepo?.toLowerCase() !== repoName) {
-                  continue;
-                }
-
-                const key = `${issueRepo.toLowerCase()}#${issue.number}`;
-                const previous = issueLinkStates.get(key);
-
-                if (!previous || event.createdAt >= previous.createdAt) {
-                  issueLinkStates.set(key, {
-                    issue,
-                    createdAt: event.createdAt,
-                    connected: event.__typename === 'ConnectedEvent',
-                  });
-                }
-              }
-            };
-
-            const timelineQuery = `query ($owner: String!, $repo: String!, $pullRequestNumber: Int!, $after: String) {
-              repository(owner: $owner, name: $repo) {
-                pullRequest(number: $pullRequestNumber) {
-                  timelineItems(
-                    first: 100
-                    after: $after
-                    itemTypes: [CONNECTED_EVENT, DISCONNECTED_EVENT]
-                  ) {
-                    nodes {
-                      __typename
-                      ... on ConnectedEvent {
-                        createdAt
-                        subject {
-                          ... on Issue {
-                            number
-                            repository {
-                              nameWithOwner
-                            }
-                          }
-                        }
-                      }
-                      ... on DisconnectedEvent {
-                        createdAt
-                        subject {
-                          ... on Issue {
-                            number
-                            repository {
-                              nameWithOwner
-                            }
-                          }
-                        }
-                      }
-                    }
-                    pageInfo {
-                      hasNextPage
-                      endCursor
-                    }
-                  }
-                }
-              }
-            }`;
-            let after;
-            let hasNextPage;
-
-            do {
-              const { repository: timelineRepository } = await github.graphql(
-                timelineQuery,
-                {
-                  owner,
-                  repo,
-                  pullRequestNumber,
-                  after,
-                },
-              );
-              const timelineItems =
-                timelineRepository.pullRequest.timelineItems;
-
-              recordIssueLinks(timelineItems.nodes);
-              after = timelineItems.pageInfo.endCursor;
-              hasNextPage = timelineItems.pageInfo.hasNextPage;
-            } while (hasNextPage);
-
-            const linkedIssues = [
-              ...pullRequest.closingIssuesReferences.nodes,
-              ...[...issueLinkStates.values()]
-                .filter((link) => link.connected)
-                .map((link) => link.issue),
-            ]
-              .filter(
+            const linkedIssues =
+              pullRequest.closingIssuesReferences.nodes.filter(
                 (issue) =>
                   issue.repository.nameWithOwner.toLowerCase() === repoName,
-              )
-              .filter(
-                (issue, index, issues) =>
-                  issues.findIndex(
-                    (candidate) =>
-                      candidate.repository.nameWithOwner.toLowerCase() ===
-                        issue.repository.nameWithOwner.toLowerCase() &&
-                      candidate.number === issue.number,
-                  ) === index,
               );
+
+            // HabitMaker branches for issues use `<type>/<issue-number>_<description>`.
+            const branchIssueMatch =
+              pullRequest.headRefName.match(/^[^/]+\/(\d+)_/);
+
+            if (
+              branchIssueMatch &&
+              pullRequest.headRepository?.nameWithOwner.toLowerCase() ===
+                repoName &&
+              !linkedIssues.some(
+                (issue) => issue.number === Number(branchIssueMatch[1]),
+              )
+            ) {
+              const issueNumber = Number(branchIssueMatch[1]);
+
+              try {
+                const { data: issue } = await github.rest.issues.get({
+                  owner,
+                  repo,
+                  issue_number: issueNumber,
+                });
+
+                if (!issue.pull_request && issue.state === 'open') {
+                  core.info(
+                    `Found issue #${issueNumber} from branch \`${pullRequest.headRefName}\`.`,
+                  );
+                  linkedIssues.push({
+                    number: issueNumber,
+                    repository: {
+                      nameWithOwner: `${owner}/${repo}`,
+                    },
+                  });
+                }
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+
+                core.info(
+                  `Branch references issue #${issueNumber}, but that issue does not exist.`,
+                );
+              }
+            }
 
             if (linkedIssues.length === 0) {
               core.info(
