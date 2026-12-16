@@ -73,11 +73,8 @@ export class AuthController {
       async () => {
         const identity =
           await this.authService.getResetPasswordRateLimitIdentity(body);
-        return this.rateLimitService.execute(
-          'auth',
-          undefined,
-          identity,
-          () => this.authService.resetPassword(body),
+        return this.rateLimitService.execute('auth', undefined, identity, () =>
+          this.authService.resetPassword(body),
         );
       },
     );

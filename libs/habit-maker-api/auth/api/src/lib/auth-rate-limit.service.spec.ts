@@ -32,21 +32,15 @@ describe('AuthRateLimitService', () => {
     ).rejects.toThrow('Invalid credentials');
 
     await expect(
-      service.execute(
-        'auth',
-        '192.0.2.3',
-        'user@example.com',
-        () => Promise.resolve('ok'),
+      service.execute('auth', '192.0.2.3', 'user@example.com', () =>
+        Promise.resolve('ok'),
       ),
     ).rejects.toThrow(TooManyRequestsException);
 
     vi.advanceTimersByTime(120_001);
     await expect(
-      service.execute(
-        'auth',
-        '192.0.2.3',
-        'user@example.com',
-        () => Promise.resolve('ok'),
+      service.execute('auth', '192.0.2.3', 'user@example.com', () =>
+        Promise.resolve('ok'),
       ),
     ).resolves.toBe('ok');
   });
@@ -67,13 +61,10 @@ describe('AuthRateLimitService', () => {
     }
 
     await expect(
-      service.execute(
-        'auth',
-        '192.0.2.2',
-        'USER@example.com',
-        sendResetEmail,
-        { accountLimit: 3, countSuccessfulRequests: true },
-      ),
+      service.execute('auth', '192.0.2.2', 'USER@example.com', sendResetEmail, {
+        accountLimit: 3,
+        countSuccessfulRequests: true,
+      }),
     ).rejects.toThrow(TooManyRequestsException);
   });
 
@@ -92,12 +83,7 @@ describe('AuthRateLimitService', () => {
     }
 
     await expect(
-      service.execute(
-        'auth',
-        '192.0.2.1',
-        'another-user@example.com',
-        action,
-      ),
+      service.execute('auth', '192.0.2.1', 'another-user@example.com', action),
     ).rejects.toThrow(TooManyRequestsException);
   });
 
@@ -112,11 +98,8 @@ describe('AuthRateLimitService', () => {
 
     vi.advanceTimersByTime(15 * 60 * 1000);
     await expect(
-      service.execute(
-        'auth',
-        '192.0.2.1',
-        'user@example.com',
-        () => Promise.resolve('authenticated'),
+      service.execute('auth', '192.0.2.1', 'user@example.com', () =>
+        Promise.resolve('authenticated'),
       ),
     ).resolves.toBe('authenticated');
   });

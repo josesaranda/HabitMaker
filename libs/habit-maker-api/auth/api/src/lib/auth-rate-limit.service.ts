@@ -133,7 +133,10 @@ export class AuthRateLimitService {
     }
   }
 
-  private clearAccountAttempt(scope: string, account: string | undefined): void {
+  private clearAccountAttempt(
+    scope: string,
+    account: string | undefined,
+  ): void {
     if (!account) {
       return;
     }
@@ -144,10 +147,7 @@ export class AuthRateLimitService {
     this.attempts.delete(`${scope}:account:${accountHash}`);
   }
 
-  private getActiveState(
-    key: string,
-    now: number,
-  ): AttemptState | undefined {
+  private getActiveState(key: string, now: number): AttemptState | undefined {
     const state = this.attempts.get(key);
     if (!state) {
       return undefined;
