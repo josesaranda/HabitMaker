@@ -21,7 +21,7 @@ USER node
 EXPOSE 3000
 CMD ["node", "main.js"]
 
-FROM nginx:1.29-alpine AS app
+FROM nginx:1.29.3-alpine AS app
 
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /workspace/dist/apps/habit-maker-app/browser/ /usr/share/nginx/html/
