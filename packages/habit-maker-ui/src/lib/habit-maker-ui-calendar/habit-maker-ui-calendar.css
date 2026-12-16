@@ -27,13 +27,13 @@
 }
 
 .hm-calendar__navigation-button {
+  position: relative;
   display: grid;
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgb(255 255 255 / 15%);
-  border-radius: 9999px;
+  border: 0;
   background: transparent;
   color: rgb(255 255 255 / 70%);
   cursor: pointer;
@@ -42,9 +42,26 @@
     color 150ms ease;
 }
 
+.hm-calendar__navigation-button::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 9999px;
+  content: '';
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: background-color 150ms ease;
+}
+
 .hm-calendar__navigation-button:hover:not(:disabled) {
-  background: rgb(255 255 255 / 10%);
   color: var(--color-text-white);
+}
+
+.hm-calendar__navigation-button:hover:not(:disabled)::before {
+  background: rgb(255 255 255 / 10%);
 }
 
 .hm-calendar__navigation-button:focus-visible {
@@ -58,8 +75,10 @@
 }
 
 .hm-calendar__navigation-icon {
-  width: 1rem;
-  height: 1rem;
+  position: relative;
+  z-index: 1;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .hm-calendar__weekdays {
@@ -93,6 +112,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hm-calendar__navigation-button {
+    transition-duration: 1ms;
+  }
+
+  .hm-calendar__navigation-button::before {
     transition-duration: 1ms;
   }
 }
