@@ -1,4 +1,4 @@
-import { Injectable, TooManyRequestsException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 
 interface RateLimitOptions {
@@ -84,18 +84,22 @@ export class AuthRateLimitService {
 
     if (blockedUntil > now) {
       const retryAfterSeconds = Math.ceil((blockedUntil - now) / 1000);
-      throw new TooManyRequestsException({
-        message: 'Too many attempts. Please try again later.',
-        retryAfterSeconds,
-      });
+      throw new HttpException(
+        {
+          message: 'Too many attempts. Please try again later.',
+          retryAfterSeconds,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
     const hasNewKey = [keys.ip, keys.account].some(
       (key) => key !== undefined && !this.attempts.has(key),
     );
     if (hasNewKey && this.attempts.size >= this.maximumEntries) {
-      throw new TooManyRequestsException(
+      throw new HttpException(
         'Rate limiter is temporarily at capacity. Please try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
   }

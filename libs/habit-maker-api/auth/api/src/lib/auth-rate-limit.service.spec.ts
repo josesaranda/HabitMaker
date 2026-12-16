@@ -1,4 +1,4 @@
-import { TooManyRequestsException } from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { AuthRateLimitService } from './auth-rate-limit.service';
 
 describe('AuthRateLimitService', () => {
@@ -24,7 +24,7 @@ describe('AuthRateLimitService', () => {
 
     await expect(
       service.execute('auth', '192.0.2.2', 'user@example.com', action),
-    ).rejects.toThrow(TooManyRequestsException);
+    ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
 
     vi.advanceTimersByTime(60_001);
     await expect(
@@ -35,7 +35,7 @@ describe('AuthRateLimitService', () => {
       service.execute('auth', '192.0.2.3', 'user@example.com', () =>
         Promise.resolve('ok'),
       ),
-    ).rejects.toThrow(TooManyRequestsException);
+    ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
 
     vi.advanceTimersByTime(120_001);
     await expect(
@@ -65,7 +65,7 @@ describe('AuthRateLimitService', () => {
         accountLimit: 3,
         countSuccessfulRequests: true,
       }),
-    ).rejects.toThrow(TooManyRequestsException);
+    ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
   });
 
   it('limits repeated failures from one IP across different accounts', async () => {
@@ -84,7 +84,7 @@ describe('AuthRateLimitService', () => {
 
     await expect(
       service.execute('auth', '192.0.2.1', 'another-user@example.com', action),
-    ).rejects.toThrow(TooManyRequestsException);
+    ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
   });
 
   it('allows a legitimate login after the failure window expires', async () => {
