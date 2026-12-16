@@ -144,6 +144,8 @@
   "today": {
     "title": "Hoy {{date}}",
     "empty": "No tienes hábitos activos.",
+    "completionLoadError": "No se pudo cargar el progreso de hoy.",
+    "retry": "Reintentar",
     "allDoneTitle": "Todos los hábitos completados",
     "allDoneMessage": "¡Enhorabuena! Has completado todos tus hábitos de hoy."
   },

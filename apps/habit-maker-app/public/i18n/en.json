@@ -145,6 +145,8 @@
   "today": {
     "title": "Today {{date}}",
     "empty": "You have no active habits.",
+    "completionLoadError": "Couldn't load today's completion status.",
+    "retry": "Retry",
     "allDoneTitle": "All habits completed",
     "allDoneMessage": "Congratulations! You completed all your habits today."
   },

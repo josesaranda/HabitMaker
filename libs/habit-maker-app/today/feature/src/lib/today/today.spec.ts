@@ -44,11 +44,13 @@ describe('Today', () => {
     completed = false,
     habitsRequest,
     setCompletionRequest,
+    todayCompletionsRequest,
   }: {
     habits?: Habit[];
     archivedCount?: number;
     completed?: boolean;
     habitsRequest?: Observable<Habit[]>;
+    todayCompletionsRequest?: () => Observable<Record<string, boolean>>;
     setCompletionRequest?: Observable<{
       date: string;
       completed: boolean;
@@ -92,8 +94,10 @@ describe('Today', () => {
           completedAt: completed ? '2026-11-19T08:00:00.000Z' : null,
         }),
       ),
-      getTodayCompletions: vi.fn((ids: string[]) =>
-        of(Object.fromEntries(ids.map((id) => [id, completed]))),
+      getTodayCompletions: vi.fn(
+        (ids: string[]) =>
+          todayCompletionsRequest?.() ??
+          of(Object.fromEntries(ids.map((id) => [id, completed]))),
       ),
       setCompletion: vi.fn(
         (_id: string, date: string, value: boolean) =>
@@ -174,6 +178,45 @@ describe('Today', () => {
     expect(
       compiled.querySelector('hm-card-compact.hm-card-compact--selected'),
     ).not.toBeNull();
+  });
+
+  it('shows a retryable load error and restores state after retry succeeds', async () => {
+    let shouldFail = true;
+    const { fixture, habitService } = await renderToday({
+      todayCompletionsRequest: () =>
+        shouldFail
+          ? throwError(() => new Error('Offline'))
+          : of({ 'habit-1': true }),
+    });
+    const compiled = fixture.nativeElement as HTMLElement;
+    const toggle = compiled.querySelector<HTMLButtonElement>(
+      'hm-card-compact button',
+    )!;
+
+    expect(compiled.textContent).toContain(
+      'No se pudo cargar el progreso de hoy.',
+    );
+    expect(toggle.disabled).toBe(true);
+
+    shouldFail = false;
+    compiled
+      .querySelector<HTMLButtonElement>(
+        '[data-testid="today-retry-completions"]',
+      )!
+      .click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('[role="alert"]')).toBeNull();
+    expect(
+      compiled.querySelector('hm-card-compact button[aria-pressed="true"]'),
+    ).not.toBeNull();
+    expect(
+      compiled.querySelector<HTMLButtonElement>('hm-card-compact button')
+        ?.disabled,
+    ).toBe(false);
+    expect(habitService.getTodayCompletions).toHaveBeenCalledTimes(2);
   });
 
   it('lists archived habits with a disabled toggle when they are shown', async () => {

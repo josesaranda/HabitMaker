@@ -3,7 +3,6 @@ import { inject, Injectable } from '@angular/core';
 import {
   Observable,
   Subject,
-  catchError,
   forkJoin,
   map,
   of,
@@ -139,7 +138,6 @@ export class HabitService {
     const requests = ids.map((id) =>
       this.getTodayCompletion(id).pipe(
         map((completion) => [id, completion.completed] as const),
-        catchError(() => of([id, false] as const)),
       ),
     );
     return this.requireAuthentication(

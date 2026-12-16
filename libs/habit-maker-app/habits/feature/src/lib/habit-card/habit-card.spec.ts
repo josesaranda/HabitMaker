@@ -3,7 +3,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import confetti from '@hiseb/confetti';
 import { HabitMakerUIDaySelector } from '@habit-maker/habit-maker-ui';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { provideTranslocoTesting } from '@habit-maker/test-support';
 import { HabitService } from '@habit-maker/habits-data-access';
 import { HabitCard } from './habit-card';
@@ -114,6 +114,58 @@ describe('HabitCard', () => {
     expect(dayItems[9].querySelectorAll('span')[2]?.textContent).toBe(
       String(new Date().getDate()),
     );
+  });
+
+  it('disables completion controls after a load error and retries the request', async () => {
+    const getCompletionsForRange = vi
+      .spyOn(TestBed.inject(HabitService), 'getCompletionsForRange')
+      .mockReturnValueOnce(throwError(() => new Error('Offline')))
+      .mockReturnValue(
+        of([
+          {
+            date: toLocalDate(new Date()),
+            completed: true,
+            completedAt: null,
+          },
+        ]),
+      );
+    fixture.componentRef.setInput('name', 'Read');
+    fixture.componentRef.setInput('startedAt', '2020-01-01');
+    fixture.componentRef.setInput('dayToggleEnabled', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const formattedToday = new Intl.DateTimeFormat('es-ES', {
+      dateStyle: 'full',
+    }).format(new Date());
+    const todayButton = () =>
+      [
+        ...compiled.querySelectorAll<HTMLButtonElement>(
+          '.hm-day-selector__track button',
+        ),
+      ].find((button) =>
+        button.getAttribute('aria-label')?.includes(formattedToday),
+      );
+    expect(compiled.querySelector('[role="alert"]')?.textContent).toContain(
+      'No se pudo cargar el progreso reciente.',
+    );
+    expect(todayButton()?.disabled).toBe(true);
+
+    compiled
+      .querySelector<HTMLButtonElement>(
+        '[data-testid="habit-card-retry-completions"]',
+      )
+      ?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(getCompletionsForRange).toHaveBeenCalledTimes(2);
+    expect(compiled.querySelector('[role="alert"]')).toBeNull();
+    expect(todayButton()?.getAttribute('aria-pressed')).toBe('true');
+    expect(todayButton()?.disabled).toBe(false);
   });
 
   it('renders preview completion offsets without loading persisted data', async () => {

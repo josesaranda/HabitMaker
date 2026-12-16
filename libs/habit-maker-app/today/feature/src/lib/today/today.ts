@@ -62,6 +62,9 @@ export class Today implements OnInit {
   protected readonly hasLoadedHabits = this.habitStore.hasLoadedHabits;
   protected readonly loadError = this.habitStore.loadError;
   protected readonly completionError = signal('');
+  protected readonly completionLoadState = signal<
+    'loading' | 'loaded' | 'error'
+  >('loading');
   protected readonly savingHabitIds = signal<ReadonlySet<string>>(new Set());
   protected readonly locale = this.languageService.locale;
   protected readonly todayDate = computed(() =>
@@ -115,6 +118,7 @@ export class Today implements OnInit {
   }
 
   protected toggleCompletion(habitId: string, completed: boolean): void {
+    if (this.completionLoadState() !== 'loaded') return;
     if (this.savingHabitIds().has(habitId)) return;
 
     const previous = this.completions()[habitId] ?? false;
@@ -165,6 +169,10 @@ export class Today implements OnInit {
       });
   }
 
+  protected retryCompletionLoad(): void {
+    this.loadCompletions();
+  }
+
   private setSaving(habitId: string, saving: boolean): void {
     this.savingHabitIds.update((habitIds) => {
       const next = new Set(habitIds);
@@ -178,17 +186,37 @@ export class Today implements OnInit {
   }
 
   private loadHabits(): void {
+    this.completionLoadState.set('loading');
     this.habitStore.load(this.showArchived(), () => {
       const habits = this.habits();
       if (habits.length === 0) {
         this.completions.set({});
+        this.completionLoadState.set('loaded');
         return;
       }
-      this.habitService
-        .getTodayCompletions(habits.map((habit) => habit.id))
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((completions) => this.completions.set(completions));
+      this.loadCompletions();
     });
+  }
+
+  private loadCompletions(): void {
+    const habits = this.habits();
+    if (habits.length === 0) {
+      this.completions.set({});
+      this.completionLoadState.set('loaded');
+      return;
+    }
+
+    this.completionLoadState.set('loading');
+    this.habitService
+      .getTodayCompletions(habits.map((habit) => habit.id))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (completions) => {
+          this.completions.set(completions);
+          this.completionLoadState.set('loaded');
+        },
+        error: () => this.completionLoadState.set('error'),
+      });
   }
 
   private getLocalDate(): string {
