@@ -10,7 +10,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import * as webpush from 'web-push';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { UserEntity } from '@habit-maker/api-auth-infrastructure';
 import { HabitEntity } from '@habit-maker/api-habits-infrastructure';
 import { HabitCompletionEntity } from '@habit-maker/api-habits-infrastructure';
@@ -125,7 +125,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     this.dispatching = true;
     try {
       const habits = await this.habits.find({
-        where: { reminderEnabled: true },
+        where: { archivedAt: IsNull(), reminderEnabled: true },
         relations: { user: true },
       });
       const subscriptionsByUser = new Map<string, PushSubscriptionEntity[]>();
@@ -270,7 +270,11 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     now = new Date(),
   ): Promise<Array<{ habitId: string; habitName: string }>> {
     const habits = await this.habits.find({
-      where: { user: { id: userId }, reminderEnabled: true },
+      where: {
+        archivedAt: IsNull(),
+        user: { id: userId },
+        reminderEnabled: true,
+      },
       relations: { user: true },
     });
     const result: Array<{ habitId: string; habitName: string }> = [];
