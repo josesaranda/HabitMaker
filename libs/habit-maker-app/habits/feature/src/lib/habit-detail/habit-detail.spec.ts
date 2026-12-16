@@ -7,13 +7,11 @@ import {
   provideRouter,
 } from '@angular/router';
 import { HabitMakerUIHeaderOutlet } from '@habit-maker/habit-maker-ui';
-import confetti from '@hiseb/confetti';
 import { of, throwError } from 'rxjs';
 import { provideTranslocoTesting } from '@habit-maker/test-support';
+import { ConfettiService } from '@habit-maker/shared-data-access';
 import { HabitService } from '@habit-maker/habits-data-access';
 import { HabitDetail } from './habit-detail';
-
-vi.mock('@hiseb/confetti', () => ({ default: vi.fn() }));
 
 @Component({
   imports: [HabitDetail, HabitMakerUIHeaderOutlet],
@@ -558,6 +556,7 @@ describe('HabitDetail', () => {
   });
 
   it('persists day toggles and updates the current-day completion state', async () => {
+    const confettiService = { launch: vi.fn() };
     const today = toLocalDate(new Date());
     const completedDates = new Set<string>();
     const habitService = {
@@ -613,6 +612,7 @@ describe('HabitDetail', () => {
           },
         },
         { provide: HabitService, useValue: habitService },
+        { provide: ConfettiService, useValue: confettiService },
       ],
     }).compileComponents();
 
@@ -626,9 +626,6 @@ describe('HabitDetail', () => {
       `[aria-label="Mark ${today} as complete"]`,
     );
     expect(dayButton).not.toBeNull();
-    vi.spyOn(dayButton!, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(40, 60, 40, 40),
-    );
     dayButton?.click();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -639,7 +636,7 @@ describe('HabitDetail', () => {
       today,
       true,
     );
-    expect(confetti).toHaveBeenCalled();
+    expect(confettiService.launch).toHaveBeenCalledOnce();
     expect(
       compiled
         .querySelector<HTMLButtonElement>(
@@ -657,9 +654,6 @@ describe('HabitDetail', () => {
       `[aria-label="Mark ${previousDateLabel} as complete"]`,
     );
     expect(previousDayButton).not.toBeNull();
-    vi.spyOn(previousDayButton!, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(100, 120, 20, 20),
-    );
     previousDayButton?.click();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -670,6 +664,7 @@ describe('HabitDetail', () => {
       previousDateLabel,
       true,
     );
+    expect(confettiService.launch).toHaveBeenCalledTimes(2);
   });
 });
 

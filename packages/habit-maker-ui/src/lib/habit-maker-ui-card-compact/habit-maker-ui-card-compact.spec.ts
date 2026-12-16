@@ -1,9 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import confetti from '@hiseb/confetti';
 import { HabitMakerUICardCompact } from './habit-maker-ui-card-compact';
-
-vi.mock('@hiseb/confetti', () => ({ default: vi.fn() }));
 
 @Component({
   imports: [HabitMakerUICardCompact],
@@ -59,7 +56,6 @@ describe('HabitMakerUICardCompact', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(CardCompactHost);
     fixture.detectChanges();
-    vi.mocked(confetti).mockClear();
   });
 
   it('renders the emoji and the projected habit name', () => {
@@ -117,29 +113,6 @@ describe('HabitMakerUICardCompact', () => {
 
     expect(host.toggledValues).toEqual([true, false]);
     expect(button.getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('celebrates with confetti only when the habit is marked', () => {
-    const button = fixture.nativeElement.querySelector(
-      '.hm-card-compact__toggle button',
-    ) as HTMLButtonElement;
-    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(10, 20, 30, 40),
-    );
-
-    button.click();
-    fixture.detectChanges();
-
-    expect(confetti).toHaveBeenCalledTimes(1);
-    expect(confetti).toHaveBeenCalledWith({
-      position: { x: 25, y: 40 },
-      color: ['#a8c5ad', '#e6b875', '#ffffff'],
-    });
-
-    button.click();
-    fixture.detectChanges();
-
-    expect(confetti).toHaveBeenCalledTimes(1);
   });
 
   it('supports the selected attribute and shows the check icon', () => {

@@ -4,6 +4,7 @@ import { EMPTY, Observable, Subject, map, of, throwError } from 'rxjs';
 import { provideTranslocoTesting } from '@habit-maker/test-support';
 import { Habit } from '@habit-maker/habits-data-access';
 import { HabitService } from '@habit-maker/habits-data-access';
+import { ConfettiService } from '@habit-maker/shared-data-access';
 import { Today } from './today';
 
 vi.mock('@hiseb/confetti', () => ({ default: vi.fn() }));
@@ -56,6 +57,7 @@ describe('Today', () => {
       currentStreak: number;
     }>;
   } = {}) => {
+    const confettiService = { launch: vi.fn() };
     const habitService = {
       getHabits: vi.fn(
         ({ includeArchived = false }: { includeArchived?: boolean } = {}) =>
@@ -114,6 +116,7 @@ describe('Today', () => {
         provideTranslocoTesting(),
         provideRouter([]),
         { provide: HabitService, useValue: habitService },
+        { provide: ConfettiService, useValue: confettiService },
       ],
     }).compileComponents();
 
@@ -121,7 +124,7 @@ describe('Today', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    return { fixture, habitService };
+    return { fixture, habitService, confettiService };
   };
 
   it('renders a compact card for each habit with its completion state', async () => {
@@ -156,7 +159,7 @@ describe('Today', () => {
   });
 
   it('marks a habit as completed for today', async () => {
-    const { fixture, habitService } = await renderToday();
+    const { fixture, habitService, confettiService } = await renderToday();
     const compiled = fixture.nativeElement as HTMLElement;
     const toggle = compiled.querySelector<HTMLButtonElement>(
       'hm-card-compact button',
@@ -174,6 +177,47 @@ describe('Today', () => {
     expect(
       compiled.querySelector('hm-card-compact.hm-card-compact--selected'),
     ).not.toBeNull();
+    expect(confettiService.launch).toHaveBeenCalledOnce();
+  });
+
+  it('celebrates only after the completion save succeeds', async () => {
+    const completion$ = new Subject<{
+      date: string;
+      completed: boolean;
+      completedAt: string | null;
+      currentStreak: number;
+    }>();
+    const { fixture, confettiService } = await renderToday({
+      setCompletionRequest: completion$.asObservable(),
+    });
+    const toggle = fixture.nativeElement.querySelector(
+      'hm-card-compact button',
+    ) as HTMLButtonElement;
+
+    toggle.click();
+    expect(confettiService.launch).not.toHaveBeenCalled();
+
+    completion$.next({
+      date: '2026-11-19',
+      completed: true,
+      completedAt: '2026-11-19T08:00:00.000Z',
+      currentStreak: 1,
+    });
+
+    expect(confettiService.launch).toHaveBeenCalledOnce();
+  });
+
+  it('does not celebrate when the completion save fails', async () => {
+    const { fixture, confettiService } = await renderToday({
+      setCompletionRequest: throwError(() => new Error('Save failed')),
+    });
+    const toggle = fixture.nativeElement.querySelector(
+      'hm-card-compact button',
+    ) as HTMLButtonElement;
+
+    toggle.click();
+
+    expect(confettiService.launch).not.toHaveBeenCalled();
   });
 
   it('lists archived habits with a disabled toggle when they are shown', async () => {

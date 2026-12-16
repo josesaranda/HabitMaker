@@ -1,14 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import confetti from '@hiseb/confetti';
 import { HabitMakerUIDaySelector } from '@habit-maker/habit-maker-ui';
 import { of } from 'rxjs';
 import { provideTranslocoTesting } from '@habit-maker/test-support';
 import { HabitService } from '@habit-maker/habits-data-access';
 import { HabitCard } from './habit-card';
-
-vi.mock('@hiseb/confetti', () => ({ default: vi.fn() }));
 
 describe('HabitCard', () => {
   let component: HabitCard;
@@ -156,9 +153,6 @@ describe('HabitCard', () => {
     const uncompletedDay = dayItems()[3].querySelector<HTMLButtonElement>(
       'button.hm-button-day',
     )!;
-    vi.spyOn(uncompletedDay, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(10, 20, 30, 40),
-    );
     uncompletedDay.click();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -168,11 +162,6 @@ describe('HabitCard', () => {
       dayItems()[3].querySelector('.hm-button-day--selected'),
     ).not.toBeNull();
     expect(requestedDates).toHaveLength(0);
-    expect(confetti).toHaveBeenCalledWith({
-      position: { x: 25, y: 40 },
-      color: ['#a8c5ad', '#e6b875', '#ffffff'],
-    });
-
     dayItems()[4]
       .querySelector<HTMLButtonElement>('button.hm-button-day')!
       .click();

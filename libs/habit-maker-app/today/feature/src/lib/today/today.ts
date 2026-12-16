@@ -135,6 +135,10 @@ export class Today implements OnInit {
             [habitId]: completion.completed,
           }));
 
+          if (completion.completed) {
+            this.confettiService.launch();
+          }
+
           if (
             completion.completed &&
             this.activeHabits().length > 0 &&
@@ -151,7 +155,6 @@ export class Today implements OnInit {
                 duration: 5000,
               })
               .open();
-            this.confettiService.launch();
           }
         },
         error: () => {

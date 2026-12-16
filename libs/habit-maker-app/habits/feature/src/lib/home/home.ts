@@ -19,7 +19,7 @@ import {
   HabitMakerUIText,
 } from '@habit-maker/habit-maker-ui';
 
-import { TitleService } from '@habit-maker/shared-data-access';
+import { ConfettiService, TitleService } from '@habit-maker/shared-data-access';
 import { HabitCard } from '../habit-card/habit-card';
 import type { HabitMakerUICardDayToggleEvent } from '../habit-card/habit-card';
 import { HabitService } from '@habit-maker/habits-data-access';
@@ -44,6 +44,7 @@ import { SettingsService } from '@habit-maker/settings-data-access';
 })
 export class Home implements OnInit {
   private readonly titleService = inject(TitleService);
+  private readonly confettiService = inject(ConfettiService);
   private readonly habitService = inject(HabitService);
   private readonly habitStore = inject(HabitStore);
   private readonly homePreferences = inject(SettingsService);
@@ -139,6 +140,7 @@ export class Home implements OnInit {
               [habitId]: completion.currentStreak,
             }));
           }
+          if (completion.completed) this.confettiService.launch();
         },
         error: () => {
           this.setSavingDayHabit(habitId, false);
