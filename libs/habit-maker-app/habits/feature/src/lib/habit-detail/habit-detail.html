@@ -135,7 +135,8 @@
         {{ 'habitDetail.reminderTitle' | transloco }}
       </h2>
       <p hmText="body-sm" class="mb-0 mt-2 leading-relaxed text-text-secondary">
-        {{ 'habitDetail.reminderDescription' | transloco }}
+        {{ (isDesktop() ? 'habitDetail.desktopReminderDescription' :
+        'habitDetail.reminderDescription') | transloco }}
       </p>
       <label
         hmText="body-sm"

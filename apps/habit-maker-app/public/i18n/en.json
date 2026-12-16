@@ -209,6 +209,7 @@
     "instructions": "Tap today on the habit card to mark it as complete.",
     "reminderTitle": "Daily reminder",
     "reminderDescription": "Choose a time for a push notification. It follows your device's local time, including daylight saving changes. Reminders are skipped after you complete this habit for the day.",
+    "desktopReminderDescription": "Allow desktop notifications when prompted. Reminders appear while the app is running and are skipped after you complete this habit for the day.",
     "reminderToggle": "Remind me every day",
     "reminderTime": "Reminder time",
     "reminderTimePending": "Save the change to apply the new time.",
