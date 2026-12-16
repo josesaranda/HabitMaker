@@ -11,7 +11,7 @@ export class AppController {
   }
 
   @Get('health')
-  health() {
+  health(): Promise<{ status: string }> {
     return this.appService.health();
   }
 }

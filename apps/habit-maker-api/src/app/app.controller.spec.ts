@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { getDataSourceToken } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -8,7 +9,13 @@ describe('AppController', () => {
   beforeAll(async () => {
     app = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [
+        AppService,
+        {
+          provide: getDataSourceToken(),
+          useValue: { query: vi.fn().mockResolvedValue([{ '?column?': 1 }]) },
+        },
+      ],
     }).compile();
   });
 
@@ -20,9 +27,9 @@ describe('AppController', () => {
   });
 
   describe('health', () => {
-    it('should return "ok" status', () => {
+    it('returns "ok" when the database is ready', async () => {
       const appController = app.get<AppController>(AppController);
-      expect(appController.health()).toEqual({ status: 'ok' });
+      await expect(appController.health()).resolves.toEqual({ status: 'ok' });
     });
   });
 });
