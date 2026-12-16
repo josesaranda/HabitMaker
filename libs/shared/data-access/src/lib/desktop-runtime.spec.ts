@@ -3,6 +3,7 @@ import {
   getDesktopApiUrl,
   isDesktopApp,
   normalizeDesktopApiUrl,
+  requiresInsecureHttpConfirmation,
   saveDesktopApiUrl,
   testDesktopApiConnection,
 } from './desktop-runtime';
@@ -49,6 +50,27 @@ describe('desktop runtime', () => {
     expect(
       normalizeDesktopApiUrl('https://user:secret@habits.example.com'),
     ).toBeNull();
+  });
+
+  it('requires confirmation for remote HTTP URLs but permits loopback and HTTPS', () => {
+    expect(requiresInsecureHttpConfirmation('http://localhost:8080/api')).toBe(
+      false,
+    );
+    expect(requiresInsecureHttpConfirmation('http://127.0.0.1:8080/api')).toBe(
+      false,
+    );
+    expect(requiresInsecureHttpConfirmation('http://[::1]:8080/api')).toBe(
+      false,
+    );
+    expect(requiresInsecureHttpConfirmation('http://192.168.1.20/api')).toBe(
+      true,
+    );
+    expect(
+      requiresInsecureHttpConfirmation('http://habits.example.com/api'),
+    ).toBe(true);
+    expect(
+      requiresInsecureHttpConfirmation('https://habits.example.com/api'),
+    ).toBe(false);
   });
 
   it('accepts an API that answers the health check', async () => {

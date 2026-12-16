@@ -1,5 +1,5 @@
-import { Component, output, signal } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { Component, inject, output, signal } from '@angular/core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   HabitMakerUIBrand,
   HabitMakerUIButton,
@@ -14,6 +14,7 @@ import {
   DEFAULT_DESKTOP_API_URL,
   getDesktopApiUrl,
   normalizeDesktopApiUrl,
+  requiresInsecureHttpConfirmation,
   saveDesktopApiUrl,
   testDesktopApiConnection,
 } from '@habit-maker/shared-data-access';
@@ -37,6 +38,7 @@ type DesktopSetupStatus = 'idle' | 'checking';
 })
 export class DesktopSetup {
   readonly configured = output<void>();
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly apiUrl = signal(
     getDesktopApiUrl() ?? DEFAULT_DESKTOP_API_URL,
@@ -56,6 +58,15 @@ export class DesktopSetup {
     const apiUrl = normalizeDesktopApiUrl(this.apiUrl());
     if (!apiUrl) {
       this.error.set('desktopSetup.invalidUrl');
+      return;
+    }
+
+    if (
+      requiresInsecureHttpConfirmation(apiUrl) &&
+      !window.confirm(
+        this.transloco.translate('desktopSetup.insecureHttpWarning'),
+      )
+    ) {
       return;
     }
 

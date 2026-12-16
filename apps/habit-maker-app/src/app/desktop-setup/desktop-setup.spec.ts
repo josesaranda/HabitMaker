@@ -75,6 +75,31 @@ describe('DesktopSetup', () => {
     expect(localStorage.getItem(DESKTOP_API_URL_STORAGE_KEY)).toBeNull();
   });
 
+  it('requires confirmation before connecting to a remote HTTP server', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const fixture = TestBed.createComponent(DesktopSetup);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    const input = compiled.querySelector<HTMLInputElement>('#desktop-api-url')!;
+    input.value = 'http://192.168.1.20/api';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    compiled
+      .querySelector('form')!
+      .dispatchEvent(
+        new SubmitEvent('submit', { bubbles: true, cancelable: true }),
+      );
+    await fixture.whenStable();
+
+    expect(confirm).toHaveBeenCalledWith(
+      'Este servidor usa HTTP sin cifrar. Cualquier persona en la red puede leer tu contraseña y el token de sesión. Continúa solo en una red de confianza.',
+    );
+    expect(fetch).not.toHaveBeenCalled();
+    expect(localStorage.getItem(DESKTOP_API_URL_STORAGE_KEY)).toBeNull();
+  });
+
   it('does not save the URL when the API is unreachable', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
     const fixture = TestBed.createComponent(DesktopSetup);

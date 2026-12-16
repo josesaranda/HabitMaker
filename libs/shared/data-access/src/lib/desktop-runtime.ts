@@ -42,6 +42,30 @@ export function normalizeDesktopApiUrl(value: string): string | null {
   }
 }
 
+export function requiresInsecureHttpConfirmation(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'http:') return false;
+
+    const hostname = url.hostname
+      .toLowerCase()
+      .replace(/^\[|\]$/g, '')
+      .replace(/\.$/, '');
+    if (
+      hostname === 'localhost' ||
+      hostname.endsWith('.localhost') ||
+      hostname === '::1'
+    ) {
+      return false;
+    }
+
+    const ipv4Octets = hostname.split('.').map(Number);
+    return !(ipv4Octets.length === 4 && ipv4Octets[0] === 127);
+  } catch {
+    return false;
+  }
+}
+
 export async function testDesktopApiConnection(
   apiUrl: string,
 ): Promise<boolean> {
