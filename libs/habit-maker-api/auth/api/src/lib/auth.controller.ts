@@ -14,9 +14,11 @@ import { AuthService } from '@habit-maker/api-auth-application';
 import { SessionService } from '@habit-maker/api-auth-application';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { AuthenticatedUserRequest } from './habits.types';
+import { AuthRateLimitService } from './auth-rate-limit.service';
 
 interface AuthRequest extends AuthenticatedUserRequest {
   headers: { 'user-agent'?: string | string[] };
+  ip?: string;
 }
 
 @Controller('auth')
@@ -24,29 +26,61 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly sessionService: SessionService,
+    private readonly rateLimitService: AuthRateLimitService,
   ) {}
 
   @Post('signup')
   signup(@Body() body: unknown, @Req() request: AuthRequest) {
-    return this.authService.signup(body, this.getUserAgent(request));
+    return this.rateLimitService.execute(
+      'auth',
+      request.ip,
+      this.getAccount(body),
+      () => this.authService.signup(body, this.getUserAgent(request)),
+      { countSuccessfulRequests: true },
+    );
   }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
   login(@Body() body: unknown, @Req() request: AuthRequest) {
-    return this.authService.login(body, this.getUserAgent(request));
+    return this.rateLimitService.execute(
+      'auth',
+      request.ip,
+      this.getAccount(body),
+      () => this.authService.login(body, this.getUserAgent(request)),
+    );
   }
 
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
-  forgotPassword(@Body() body: unknown) {
-    return this.authService.forgotPassword(body);
+  forgotPassword(@Body() body: unknown, @Req() request: AuthRequest) {
+    return this.rateLimitService.execute(
+      'auth',
+      request.ip,
+      this.getAccount(body),
+      () => this.authService.forgotPassword(body),
+      { ipLimit: 20, accountLimit: 3, countSuccessfulRequests: true },
+    );
   }
 
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
-  resetPassword(@Body() body: unknown) {
-    return this.authService.resetPassword(body);
+  resetPassword(@Body() body: unknown, @Req() request: AuthRequest) {
+    return this.rateLimitService.execute(
+      'auth',
+      request.ip,
+      undefined,
+      async () => {
+        const identity =
+          await this.authService.getResetPasswordRateLimitIdentity(body);
+        return this.rateLimitService.execute(
+          'auth',
+          undefined,
+          identity,
+          () => this.authService.resetPassword(body),
+        );
+      },
+    );
   }
 
   @Get('sessions')
@@ -88,5 +122,13 @@ export class AuthController {
   private getUserAgent(request: AuthRequest): string | undefined {
     const userAgent = request.headers['user-agent'];
     return Array.isArray(userAgent) ? userAgent[0] : userAgent;
+  }
+
+  private getAccount(body: unknown): string | undefined {
+    if (!body || typeof body !== 'object') {
+      return undefined;
+    }
+    const email = (body as Record<string, unknown>)['email'];
+    return typeof email === 'string' ? email : undefined;
   }
 }

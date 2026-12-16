@@ -10,6 +10,11 @@ import { resolveCorsOrigins } from './app/cors';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const trustProxyHops = Number(process.env['TRUST_PROXY_HOPS'] ?? 0);
+  if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
+    throw new Error('TRUST_PROXY_HOPS must be a non-negative integer');
+  }
+  app.getHttpAdapter().getInstance().set('trust proxy', trustProxyHops);
   const globalPrefix = 'api';
   app.setGlobalPrefix(globalPrefix);
   app.enableCors({
