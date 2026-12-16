@@ -36,7 +36,11 @@ import {
   HabitMakerUIText,
 } from '@habit-maker/habit-maker-ui';
 import { firstValueFrom } from 'rxjs';
-import { TitleService, isDesktopApp } from '@habit-maker/shared-data-access';
+import {
+  ConfettiService,
+  TitleService,
+  isDesktopApp,
+} from '@habit-maker/shared-data-access';
 import type { HabitMakerUICardDayToggleEvent } from '../habit-card/habit-card';
 import {
   EMPTY,
@@ -83,6 +87,7 @@ const nonBlankValidator: ValidatorFn = (control) =>
 })
 export class HabitDetail implements OnInit {
   private readonly titleService = inject(TitleService);
+  private readonly confettiService = inject(ConfettiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly habitService = inject(HabitService);
@@ -558,6 +563,7 @@ export class HabitDetail implements OnInit {
           if (completion.date === this.getLocalDate()) {
             this.isCompletedToday.set(completion.completed);
           }
+          if (completion.completed) this.confettiService.launch();
         },
         error: () => {
           this.isSavingDayCompletion.set(false);

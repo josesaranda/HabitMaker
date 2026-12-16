@@ -1,8 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import confetti from '@hiseb/confetti';
 import { HabitMakerUIButtonDay } from './habit-maker-ui-button-day';
-
-vi.mock('@hiseb/confetti', () => ({ default: vi.fn() }));
 
 describe('HabitMakerUIButtonDay', () => {
   let fixture: ComponentFixture<HabitMakerUIButtonDay>;
@@ -36,24 +33,19 @@ describe('HabitMakerUIButtonDay', () => {
 
     expect(emittedEvents).toHaveLength(1);
     expect(emittedEvents[0].type).toBe('click');
-    expect(confetti).not.toHaveBeenCalled();
   });
 
-  it('celebrates a day when it is marked complete', () => {
+  it('emits the activation without celebrating before persistence is confirmed', () => {
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector(
       'button',
     ) as HTMLButtonElement;
-    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(10, 20, 30, 40),
-    );
+    const pressed = vi.fn();
+    fixture.componentInstance.pressed.subscribe(pressed);
 
     button.click();
 
-    expect(confetti).toHaveBeenCalledWith({
-      position: { x: 25, y: 40 },
-      color: ['#a8c5ad', '#e6b875', '#ffffff'],
-    });
+    expect(pressed).toHaveBeenCalledOnce();
   });
 
   it('renders only the marker when weekday and day of month are omitted', () => {

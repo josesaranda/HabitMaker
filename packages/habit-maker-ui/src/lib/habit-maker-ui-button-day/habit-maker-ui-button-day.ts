@@ -1,6 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output } from '@angular/core';
-import confetti from '@hiseb/confetti';
 import { HabitMakerUIIcon } from '../habit-maker-ui-icon/habit-maker-ui-icon';
 import { HabitMakerUIText } from '../habit-maker-ui-text/habit-maker-ui-text';
 
@@ -37,16 +36,6 @@ export class HabitMakerUIButtonDay {
     this.state() === state;
 
   protected emitPressed(event: MouseEvent): void {
-    if (!this.isSelected()) {
-      const { left, top, width, height } = (
-        event.currentTarget as HTMLButtonElement
-      ).getBoundingClientRect();
-      confetti({
-        position: { x: left + width / 2, y: top + height / 2 },
-        color: ['#a8c5ad', '#e6b875', '#ffffff'],
-      });
-    }
-
     this.pressed.emit(event);
   }
 }
