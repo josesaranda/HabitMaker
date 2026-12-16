@@ -43,14 +43,115 @@ jobs:
             );
 
             const repoName = `${owner}/${repo}`.toLowerCase();
-            const linkedIssues =
-              repository.pullRequest.closingIssuesReferences.nodes.filter(
-                (issue) => issue.repository.nameWithOwner.toLowerCase() === repoName,
+            const pullRequest = repository.pullRequest;
+            const issueLinkStates = new Map();
+            const recordIssueLinks = (events) => {
+              for (const event of events) {
+                const issue = event.subject;
+                const issueRepo = issue?.repository?.nameWithOwner;
+
+                if (!issue || issueRepo?.toLowerCase() !== repoName) {
+                  continue;
+                }
+
+                const key = `${issueRepo.toLowerCase()}#${issue.number}`;
+                const previous = issueLinkStates.get(key);
+
+                if (!previous || event.createdAt >= previous.createdAt) {
+                  issueLinkStates.set(key, {
+                    issue,
+                    createdAt: event.createdAt,
+                    connected: event.__typename === 'ConnectedEvent',
+                  });
+                }
+              }
+            };
+
+            const timelineQuery = `query ($owner: String!, $repo: String!, $pullRequestNumber: Int!, $after: String) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $pullRequestNumber) {
+                  timelineItems(
+                    first: 100
+                    after: $after
+                    itemTypes: [CONNECTED_EVENT, DISCONNECTED_EVENT]
+                  ) {
+                    nodes {
+                      __typename
+                      ... on ConnectedEvent {
+                        createdAt
+                        subject {
+                          ... on Issue {
+                            number
+                            repository {
+                              nameWithOwner
+                            }
+                          }
+                        }
+                      }
+                      ... on DisconnectedEvent {
+                        createdAt
+                        subject {
+                          ... on Issue {
+                            number
+                            repository {
+                              nameWithOwner
+                            }
+                          }
+                        }
+                      }
+                    }
+                    pageInfo {
+                      hasNextPage
+                      endCursor
+                    }
+                  }
+                }
+              }
+            }`;
+            let after;
+            let hasNextPage;
+
+            do {
+              const { repository: timelineRepository } = await github.graphql(
+                timelineQuery,
+                {
+                  owner,
+                  repo,
+                  pullRequestNumber,
+                  after,
+                },
+              );
+              const timelineItems =
+                timelineRepository.pullRequest.timelineItems;
+
+              recordIssueLinks(timelineItems.nodes);
+              after = timelineItems.pageInfo.endCursor;
+              hasNextPage = timelineItems.pageInfo.hasNextPage;
+            } while (hasNextPage);
+
+            const linkedIssues = [
+              ...pullRequest.closingIssuesReferences.nodes,
+              ...[...issueLinkStates.values()]
+                .filter((link) => link.connected)
+                .map((link) => link.issue),
+            ]
+              .filter(
+                (issue) =>
+                  issue.repository.nameWithOwner.toLowerCase() === repoName,
+              )
+              .filter(
+                (issue, index, issues) =>
+                  issues.findIndex(
+                    (candidate) =>
+                      candidate.repository.nameWithOwner.toLowerCase() ===
+                        issue.repository.nameWithOwner.toLowerCase() &&
+                      candidate.number === issue.number,
+                  ) === index,
               );
 
             if (linkedIssues.length === 0) {
               core.info(
-                'No closing issue references found. Add a reference such as "Closes #123" to the pull request.',
+                'No linked issues found for this pull request.',
               );
               return;
             }
