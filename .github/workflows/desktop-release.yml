@@ -24,17 +24,23 @@ jobs:
             os: macos-latest
             args: '--target universal-apple-darwin'
             rust_targets: 'aarch64-apple-darwin x86_64-apple-darwin'
-            bundle_dir: 'apps/habit-maker-desktop/src-tauri/target/universal-apple-darwin/release/bundle'
+            bundle_files: |
+              apps/habit-maker-desktop/src-tauri/target/universal-apple-darwin/release/bundle/**/*.dmg
           - label: Linux
             os: ubuntu-22.04
             args: ''
             rust_targets: ''
-            bundle_dir: 'apps/habit-maker-desktop/src-tauri/target/release/bundle'
+            bundle_files: |
+              apps/habit-maker-desktop/src-tauri/target/release/bundle/**/*.AppImage
+              apps/habit-maker-desktop/src-tauri/target/release/bundle/**/*.deb
+              apps/habit-maker-desktop/src-tauri/target/release/bundle/**/*.rpm
           - label: Windows
             os: windows-latest
             args: ''
             rust_targets: ''
-            bundle_dir: 'apps/habit-maker-desktop/src-tauri/target/release/bundle'
+            bundle_files: |
+              apps/habit-maker-desktop/src-tauri/target/release/bundle/**/*.msi
+              apps/habit-maker-desktop/src-tauri/target/release/bundle/**/*.exe
 
     steps:
       - name: Resolve release tag
@@ -88,13 +94,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          files: |
-            ${{ matrix.bundle_dir }}/**/*.dmg
-            ${{ matrix.bundle_dir }}/**/*.AppImage
-            ${{ matrix.bundle_dir }}/**/*.deb
-            ${{ matrix.bundle_dir }}/**/*.rpm
-            ${{ matrix.bundle_dir }}/**/*.msi
-            ${{ matrix.bundle_dir }}/**/*.exe
-          fail_on_unmatched_files: false
+          files: ${{ matrix.bundle_files }}
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
