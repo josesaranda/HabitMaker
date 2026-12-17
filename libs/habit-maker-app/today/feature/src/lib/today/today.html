@@ -29,6 +29,21 @@
   <p class="mx-auto mt-3 w-full max-w-6xl text-error" role="alert">
     {{ completionError() | transloco }}
   </p>
+  } @if (completionLoadState() === 'error') {
+  <div
+    class="mx-auto mt-3 flex w-full max-w-6xl items-center gap-3 text-error"
+    role="alert"
+  >
+    <p class="m-0">{{ 'today.completionLoadError' | transloco }}</p>
+    <button
+      type="button"
+      data-testid="today-retry-completions"
+      class="underline underline-offset-2"
+      (click)="retryCompletionLoad()"
+    >
+      {{ 'today.retry' | transloco }}
+    </button>
+  </div>
   }
   <section
     class="mx-auto mt-4 grid w-full max-w-6xl grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-3"
@@ -39,6 +54,7 @@
       class="hm-card-enter"
       [emoji]="habit.emoji ?? null"
       [selected]="completions()[habit.id] ?? false"
+      [disabled]="completionLoadState() !== 'loaded'"
       [actionLabel]="completionLabels()[habit.id]"
       [style.animation-delay.ms]="$index * 100"
       (toggle)="toggleCompletion(habit.id, $event)"

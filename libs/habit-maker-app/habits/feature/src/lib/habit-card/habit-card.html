@@ -15,7 +15,7 @@
     [localeDays]="localeDays()"
     [showNavigation]="showDayNavigation()"
     [dayToggleEnabled]="dayToggleEnabled()"
-    [dayToggleDisabled]="dayToggleDisabled()"
+    [dayToggleDisabled]="dayToggleDisabled() || isLoadingCompletions() || completionError()"
     [previousLabel]="labels().previousDays"
     [nextLabel]="labels().nextDays"
     (navigation)="navigate($event)"
@@ -25,5 +25,13 @@
   <p hmText="body-xs" class="mt-3 text-white/70" role="alert">
     {{ labels().completionError }}
   </p>
+  <button
+    type="button"
+    data-testid="habit-card-retry-completions"
+    class="mt-2 text-sm text-white underline underline-offset-2"
+    (click)="retryCompletions()"
+  >
+    {{ labels().retry }}
+  </button>
   }
 </hm-card>

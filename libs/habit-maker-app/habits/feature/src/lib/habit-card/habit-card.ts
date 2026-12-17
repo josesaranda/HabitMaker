@@ -59,11 +59,13 @@ export class HabitCard {
           previousDays: 'Mostrar los tres días anteriores',
           nextDays: 'Mostrar los tres días siguientes',
           completionError: 'No se pudo cargar el progreso reciente.',
+          retry: 'Reintentar',
         }
       : {
           previousDays: 'Show the previous three days',
           nextDays: 'Show the next three days',
           completionError: "Couldn't load recent progress.",
+          retry: 'Retry',
         },
   );
 
@@ -85,6 +87,8 @@ export class HabitCard {
   private readonly completions = signal<Record<string, boolean>>({});
   private readonly completionOverrides = signal<Record<string, boolean>>({});
   protected readonly completionError = signal(false);
+  protected readonly isLoadingCompletions = signal(true);
+  private readonly completionRetry = signal(0);
 
   protected readonly localeDays = computed(() => {
     const monday = new Date(2024, 0, 1);
@@ -130,12 +134,14 @@ export class HabitCard {
 
   constructor() {
     effect((onCleanup) => {
+      this.completionRetry();
       const habitId = this.id();
       const calendarDays = this.calendarDays();
       const previewCompletedDayOffsets = this.previewCompletedDayOffsets();
       this.completions.set({});
       this.completionOverrides.set({});
       this.completionError.set(false);
+      this.isLoadingCompletions.set(true);
 
       if (previewCompletedDayOffsets !== null) {
         const completedOffsets = new Set(previewCompletedDayOffsets);
@@ -147,6 +153,7 @@ export class HabitCard {
             ]),
           ),
         );
+        this.isLoadingCompletions.set(false);
         return;
       }
 
@@ -157,13 +164,20 @@ export class HabitCard {
           ? this.habitService
               .getCompletionsForRange(habitId, firstDate, lastDate)
               .subscribe({
-                next: (completions) => this.setCompletions(completions),
-                error: () => this.completionError.set(true),
+                next: (completions) => {
+                  this.setCompletions(completions);
+                  this.isLoadingCompletions.set(false);
+                },
+                error: () => {
+                  this.completionError.set(true);
+                  this.isLoadingCompletions.set(false);
+                },
               })
           : undefined;
 
       if (!subscription) {
         this.completionError.set(true);
+        this.isLoadingCompletions.set(false);
         return;
       }
 
@@ -186,11 +200,22 @@ export class HabitCard {
   }
 
   protected toggleDay(event: HabitMakerUICardDayToggleEvent): void {
-    if (!this.dayToggleEnabled() || this.dayToggleDisabled()) return;
+    if (
+      !this.dayToggleEnabled() ||
+      this.dayToggleDisabled() ||
+      this.isLoadingCompletions() ||
+      this.completionError()
+    ) {
+      return;
+    }
     if (this.previewCompletedDayOffsets() !== null) {
       this.applyCompletion(event);
     }
     this.dayToggled.emit(event);
+  }
+
+  protected retryCompletions(): void {
+    this.completionRetry.update((attempt) => attempt + 1);
   }
 
   private applyCompletion(event: HabitMakerUICardDayToggleEvent): void {
