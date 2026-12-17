@@ -41,6 +41,10 @@
       <hm-calendar
         [month]="calendarMonth()"
         [completedDates]="calendarCompletedDates()"
+        [locale]="calendarLocale()"
+        [localeDays]="calendarLocaleDays()"
+        [previousLabel]="calendarLabels().previousMonth"
+        [nextLabel]="calendarLabels().nextMonth"
         [dayToggleEnabled]="!currentHabit.archivedAt"
         [dayToggleDisabled]="!!currentHabit.archivedAt"
         (dayToggled)="toggleDayCompletion($event)"

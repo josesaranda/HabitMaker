@@ -96,6 +96,28 @@ export class HabitDetail implements OnInit {
   private readonly swPush = inject(SwPush, { optional: true });
 
   protected readonly habit = signal<Habit | null>(null);
+  protected readonly calendarLocale = this.languageService.locale;
+  protected readonly calendarLocaleDays = computed(() => {
+    const monday = new Date(2024, 0, 1);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + index);
+      return new Intl.DateTimeFormat(this.calendarLocale(), {
+        weekday: 'narrow',
+      }).format(date);
+    });
+  });
+  protected readonly calendarLabels = computed(() =>
+    this.calendarLocale().startsWith('es')
+      ? {
+          previousMonth: 'Mostrar el mes anterior',
+          nextMonth: 'Mostrar el mes siguiente',
+        }
+      : {
+          previousMonth: 'Show previous month',
+          nextMonth: 'Show next month',
+        },
+  );
   protected readonly isLoading = signal(true);
   protected readonly isNotFound = signal(false);
   protected readonly isCompletedToday = signal(false);
