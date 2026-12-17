@@ -209,6 +209,7 @@
     "instructions": "Pulsa el día de hoy en la tarjeta del hábito para marcarlo como completado.",
     "reminderTitle": "Recordatorio diario",
     "reminderDescription": "Elige a qué hora recibir una notificación push. Se usa la hora local de tu dispositivo, incluidos los cambios de horario de verano. El recordatorio se omite si ya has completado el hábito ese día.",
+    "desktopReminderDescription": "Permite las notificaciones de escritorio cuando se soliciten. Los recordatorios aparecen mientras la aplicación esté abierta y se omiten cuando completes este hábito ese día.",
     "reminderToggle": "Recordármelo cada día",
     "reminderTime": "Hora del recordatorio",
     "reminderTimePending": "Guarda el cambio para aplicar la nueva hora.",

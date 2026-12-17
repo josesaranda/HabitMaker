@@ -96,6 +96,7 @@ export class HabitDetail implements OnInit {
   private readonly swPush = inject(SwPush, { optional: true });
 
   protected readonly habit = signal<Habit | null>(null);
+  protected readonly isDesktop = signal(isDesktopApp());
   protected readonly isLoading = signal(true);
   protected readonly isNotFound = signal(false);
   protected readonly isCompletedToday = signal(false);

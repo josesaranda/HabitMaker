@@ -69,14 +69,6 @@ export class DesktopReminderService {
 
   private async check(): Promise<void> {
     if (!this.authService.isAuthenticated()) return;
-    if (Notification.permission === 'default') {
-      try {
-        await Notification.requestPermission();
-      } catch {
-        // Permission request failed; skip this cycle.
-        return;
-      }
-    }
     if (Notification.permission !== 'granted') return;
 
     let state = this.loadShown();
