@@ -217,4 +217,27 @@ describe('PushService', () => {
       1,
     );
   });
+
+  it('handles concurrent saves of the same push subscription', async () => {
+    const payload = {
+      endpoint: subscription.endpoint,
+      keys: { p256dh: 'concurrent-p256dh', auth: 'concurrent-auth' },
+      language: 'es',
+    };
+
+    await Promise.all([
+      service.saveSubscription(payload, 'user-1'),
+      service.saveSubscription(payload, 'user-1'),
+    ]);
+
+    const subscriptions = await dataSource
+      .getRepository(PushSubscriptionEntity)
+      .find({ where: { endpoint: subscription.endpoint } });
+    expect(subscriptions).toHaveLength(1);
+    expect(subscriptions[0]).toMatchObject({
+      p256dh: 'concurrent-p256dh',
+      auth: 'concurrent-auth',
+      language: 'es',
+    });
+  });
 });

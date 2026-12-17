@@ -158,20 +158,25 @@ export class HabitCompletionsService {
     const date = this.parseDate(dateInput);
     const completed = this.parseCompleted(input);
     const habit = await this.findOwnedHabit(habitId, userId);
-    const existing = await this.completions.findOne({
-      where: { habit: { id: habitId }, date },
-    });
+    const completedAt = completed ? new Date() : null;
 
-    const completion =
-      existing ??
-      this.completions.create({
+    await this.completions
+      .createQueryBuilder()
+      .insert()
+      .into(HabitCompletionEntity)
+      .values({
         id: randomUUID(),
         habit,
         date,
-      });
-    completion.completed = completed;
-    completion.completedAt = completed ? new Date() : null;
-    const saved = await this.completions.save(completion);
+        completed,
+        completedAt,
+      })
+      .orUpdate(['completed', 'completedAt', 'updatedAt'], ['habitId', 'date'])
+      .execute();
+    const saved = await this.completions.findOneByOrFail({
+      habit: { id: habitId },
+      date,
+    });
 
     return {
       date: saved.date,
