@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { SwPush } from '@angular/service-worker';
 import {
   HabitMakerUIBadge,
@@ -26,6 +26,7 @@ import {
   getDesktopApiUrl,
   isDesktopApp,
   normalizeDesktopApiUrl,
+  requiresInsecureHttpConfirmation,
   saveDesktopApiUrl,
   testDesktopApiConnection,
 } from '@habit-maker/shared-data-access';
@@ -50,6 +51,7 @@ import {
 export class SettingsUser implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
   private readonly swPush = inject(SwPush, { optional: true });
   private readonly habitService = inject(HabitService, { optional: true });
   private readonly appUpdateService = inject(AppUpdateService);
@@ -161,6 +163,14 @@ export class SettingsUser implements OnInit {
     const apiUrl = normalizeDesktopApiUrl(this.serverUrl());
     if (!apiUrl) {
       this.serverStatus.set('invalid');
+      return;
+    }
+
+    if (
+      requiresInsecureHttpConfirmation(apiUrl) &&
+      !window.confirm(this.transloco.translate('settings.insecureHttpWarning'))
+    ) {
+      this.serverStatus.set('idle');
       return;
     }
 
