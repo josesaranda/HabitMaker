@@ -61,7 +61,7 @@ Please choose the setup method that best fits your environment: **Docker** (Reco
 
 This is the easiest way to run the full stack with a persistent PostgreSQL database.
 
-> Cloning the repository checks out `main`, which always mirrors the latest release — so this setup runs exactly the released code, not work-in-progress from `next`.
+> Cloning the repository checks out `next`, the default branch, which may contain unreleased changes. To run the latest release, switch to `main` (`git switch main`) first; `main` mirrors the latest release.
 
 1.  **Prerequisites:** Install [Docker](https://docs.docker.com/get-docker/) and Docker Compose.
 2.  **Setup Environment Variables:**
@@ -168,8 +168,8 @@ Use `npm exec nx <target> [project]` to run tasks.
 
 Releases are published with [`semantic-release`](https://github.com/semantic-release/semantic-release) when the **Release** workflow is manually dispatched on `next`, after CI has passed for that commit.
 
-- **`main`** (the default branch) mirrors the latest release: after each release it is fast-forwarded to the release commit. This is what users clone and run with `docker compose up`. Never commit to it directly, and never open pull requests against it.
-- **`next`** is the base branch: all new work starts from `next`, and pull requests target it (CI rejects PRs aimed at `main`).
+- **`next`** (the default branch) is the integration branch: all new work starts here, and pull requests target it. GitHub automatically closes issues linked to a PR by a closing keyword or through the issue's **Development** section when the PR is merged here.
+- **`main`** mirrors the latest release: after each release it is fast-forwarded to the release commit. This is the stable version to run with `docker compose up`. Never commit to it directly, and never open pull requests against it (CI rejects PRs aimed at `main`).
 - **Commit Convention:** Follow [Conventional Commits](https://www.conventionalcommits.org/):
   - `fix:` $\rightarrow$ Patch Release (`x.y.Z`)
   - `feat:` $\rightarrow$ Minor Release (`x.Y.0`)
