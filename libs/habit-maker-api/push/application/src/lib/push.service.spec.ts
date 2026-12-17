@@ -149,6 +149,24 @@ describe('PushService', () => {
     ).not.toBeNull();
   });
 
+  it('skips push and desktop reminders for archived habits', async () => {
+    const habitRepository = dataSource.getRepository(HabitEntity);
+    const habit = await habitRepository.findOneByOrFail({ id: 'habit-1' });
+    habit.archivedAt = new Date('2026-03-01T00:00:00.000Z');
+    await habitRepository.save(habit);
+    vi.mocked(webpush.sendNotification).mockResolvedValue({} as never);
+
+    await service.dispatchDueReminders(new Date('2026-03-08T12:00:00.000Z'));
+
+    expect(webpush.sendNotification).not.toHaveBeenCalled();
+    await expect(
+      service.getDueDesktopReminders(
+        'user-1',
+        new Date('2026-03-08T12:00:00.000Z'),
+      ),
+    ).resolves.toEqual([]);
+  });
+
   it('removes subscriptions rejected as expired by the push service', async () => {
     vi.mocked(webpush.sendNotification).mockRejectedValue({ statusCode: 410 });
 
