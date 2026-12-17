@@ -67,9 +67,8 @@ This is the easiest way to run the full stack with a persistent PostgreSQL datab
 2.  **Setup Environment Variables:**
     ```bash
     cp .env.example .env
-    # IMPORTANT: Set a unique JWT_SECRET (at least 32 characters) and a
-    # strong POSTGRES_PASSWORD. Optionally set both ADMIN_EMAIL and
-    # ADMIN_PASSWORD to seed the first administrator; leave both blank to skip.
+    # IMPORTANT: Edit the .env file! Set a unique, random JWT_SECRET
+    # and a strong POSTGRES_PASSWORD. Configure SMTP details for emails.
     ```
 3.  **Build and Run Services:**
     ```bash
@@ -134,9 +133,8 @@ All configuration is managed via environment variables in the `.env` file. The A
 
 **Authentication:**
 
-- `JWT_SECRET`: Required in production, at least 32 characters, unique, and not a placeholder.
-- `POSTGRES_PASSWORD`: Required for the Docker Compose deployment; startup rejects missing or known placeholder values.
-- `ADMIN_EMAIL`/`ADMIN_PASSWORD`: Optional. Set both to seed the initial administrator, or leave both empty to skip. Production startup rejects known placeholder values.
+- `JWT_SECRET`: Must be a unique, strong secret.
+- `ADMIN_EMAIL`/`ADMIN_PASSWORD`: Set these together to seed the initial administrator account.
 
 **Persistence (Database):**
 
