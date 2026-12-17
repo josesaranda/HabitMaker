@@ -245,6 +245,7 @@
     "insecureHttpWarning": "Este servidor usa HTTP sin cifrar. Cualquier persona en la red puede leer tu contraseña y el token de sesión. Continúa solo en una red de confianza.",
     "serverInvalid": "Introduce una URL http o https válida.",
     "serverUnreachable": "No se pudo conectar con la API. Comprueba la URL y que el servidor esté en marcha.",
+    "serverChangeConfirmation": "Al cambiar de servidor se cerrará tu sesión. Tendrás que iniciar sesión de nuevo. ¿Quieres continuar?",
     "serverSave": "Guardar y recargar",
     "serverSaving": "Comprobando conexión…",
     "sessionsTitle": "Sesiones abiertas",

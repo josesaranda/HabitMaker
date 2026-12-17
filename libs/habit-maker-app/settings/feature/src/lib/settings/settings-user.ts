@@ -181,6 +181,22 @@ export class SettingsUser implements OnInit {
       return;
     }
 
+    const currentApiUrl = normalizeDesktopApiUrl(getDesktopApiUrl() ?? '');
+    const isServerChanging = currentApiUrl !== apiUrl;
+    if (
+      isServerChanging &&
+      !window.confirm(
+        this.transloco.translate('settings.serverChangeConfirmation'),
+      )
+    ) {
+      this.serverStatus.set('idle');
+      return;
+    }
+
+    if (isServerChanging) {
+      this.authService.clearLocalSession();
+    }
+
     saveDesktopApiUrl(apiUrl);
     window.location.reload();
   }

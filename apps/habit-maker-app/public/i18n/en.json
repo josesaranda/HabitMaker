@@ -245,6 +245,7 @@
     "insecureHttpWarning": "This server uses unencrypted HTTP. Your password and session token can be read by anyone on the network. Continue only on a trusted network.",
     "serverInvalid": "Enter a valid http or https URL.",
     "serverUnreachable": "Couldn't reach the API. Check the URL and that the server is running.",
+    "serverChangeConfirmation": "Changing the server will log you out. You will need to log in again. Continue?",
     "serverSave": "Save and reload",
     "serverSaving": "Checking connection…",
     "sessionsTitle": "Open sessions",
